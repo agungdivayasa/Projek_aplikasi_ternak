@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { komoditas as daftarKomoditas, unggas } from '../data/komoditas'
+import { apiRequest } from '../api'
 
 const daftarStatus = [
   { nama: 'Sehat', ikon: 'check_circle' },
@@ -34,6 +35,8 @@ export default function FormTernak() {
   const [lahir, setLahir] = useState('')
   const [detail1, setDetail1] = useState(edit ? '320' : '')
   const [detail2, setDetail2] = useState('')
+  const [memuat, setMemuat] = useState(false)
+  const [error, setError] = useState('')
 
   const adalahUnggas = unggas.includes(komoditas)
 
@@ -43,9 +46,27 @@ export default function FormTernak() {
     setDetail2('')
   }
 
-  function simpan(e) {
+  async function simpan(e) {
     e.preventDefault()
-    pindah('/ternak')
+    setError('')
+    setMemuat(true)
+    try {
+      await apiRequest('/livestock', {
+        method: 'POST',
+        body: JSON.stringify({
+          code: kode.trim() || undefined,
+          species: komoditas.toLowerCase(),
+          breed: ras.trim() || komoditas,
+          quantity: Number(jumlah) || 1,
+          healthStatus: status === 'Sakit' ? 'sakit' : 'sehat',
+        }),
+      })
+      pindah('/ternak')
+    } catch (err) {
+      setError(err.message || 'Gagal menyimpan data ternak.')
+    } finally {
+      setMemuat(false)
+    }
   }
 
   return (

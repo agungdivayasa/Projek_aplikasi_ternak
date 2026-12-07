@@ -1,11 +1,27 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
-import { ternak } from '../data/ternak'
 import { komoditas as daftarKomoditas } from '../data/komoditas'
+import { apiRequest, getToken } from '../api'
 
 const perHalaman = 5
-const jumlah = daftar => daftar.reduce((a, t) => a + t.jumlah, 0)
+const jumlah = daftar => daftar.reduce((a, t) => a + (t.jumlah || 0), 0)
+
+function mapItem(item) {
+  const sp = (item.species || '').toLowerCase()
+  const kom = sp ? sp.charAt(0).toUpperCase() + sp.slice(1) : 'Lainnya'
+  let st = 'Sehat'
+  if ((item.status || '').toLowerCase() === 'sold') st = 'Terjual'
+  else if ((item.healthStatus || '').toLowerCase() === 'sakit') st = 'Sakit'
+  return {
+    id: item._id,
+    kode: item.code || '-',
+    komoditas: kom,
+    ras: item.breed || item.name || '-',
+    jumlah: Number(item.quantity) || 1,
+    status: st,
+  }
+}
 
 const kelasStatus = {
   Sehat: { badge: 'bg-primary-fixed/40 text-primary', titik: 'bg-primary' },
@@ -18,12 +34,25 @@ const kelasPilihan =
 
 export default function DaftarTernak() {
   const pindah = useNavigate()
-  const [daftar, setDaftar] = useState(ternak)
+  const [daftar, setDaftar] = useState([])
   const [komoditas, setKomoditas] = useState('Semua')
   const [status, setStatus] = useState('Semua')
   const [cari, setCari] = useState('')
   const [halaman, setHalaman] = useState(1)
   const [hapus, setHapus] = useState(null) // data yang akan dihapus
+
+  useEffect(() => {
+    if (!getToken()) {
+      pindah('/login')
+      return
+    }
+    apiRequest('/livestock?limit=100')
+      .then(res => {
+        const items = Array.isArray(res.data) ? res.data.map(mapItem) : []
+        setDaftar(items)
+      })
+      .catch(() => setDaftar([]))
+  }, [pindah])
 
   const hasil = daftar.filter(t =>
     (t.kode + ' ' + t.ras + ' ' + t.komoditas).toLowerCase().includes(cari.toLowerCase()) &&
@@ -43,9 +72,15 @@ export default function DaftarTernak() {
     }
   }
 
-  function konfirmasiHapus() {
-    setDaftar(daftar.filter(t => t.id !== hapus.id))
-    setHapus(null)
+  async function konfirmasiHapus() {
+    try {
+      await apiRequest(`/livestock/${hapus.id}`, { method: 'DELETE' })
+      setDaftar(daftar.filter(t => t.id !== hapus.id))
+    } catch (err) {
+      alert(err.message || 'Gagal menghapus data')
+    } finally {
+      setHapus(null)
+    }
   }
 
   const kartu = [
