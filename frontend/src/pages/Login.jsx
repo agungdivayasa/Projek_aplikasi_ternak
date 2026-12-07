@@ -11,11 +11,9 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
 
-  // Angka di panel kiri diambil dari data contoh, supaya sama dengan Dashboard
-  const hitung = k => ternak.filter(t => t.komoditas === k).reduce((a, t) => a + t.jumlah, 0)
-  const total = ternak.reduce((a, t) => a + t.jumlah, 0)
-  const sehat = ternak.filter(t => t.status === 'Sehat').reduce((a, t) => a + t.jumlah, 0)
-  const persenSehat = Math.round((sehat / total) * 100)
+  // Sebelum login, ringkasan data ditampilkan 0
+  const hitung = () => 0
+  const persenSehat = 0
 
   async function masuk(e) {
     e.preventDefault()

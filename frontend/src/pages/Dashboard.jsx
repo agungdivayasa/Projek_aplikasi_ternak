@@ -53,11 +53,12 @@ export default function Dashboard() {
     warna: k.warna,
   }))
 
+  const jenisAktif = new Set(ternak.map(t => t.komoditas)).size
   const ringkasan = [
     { judul: 'Total Ternak', nilai: total, ikon: 'inventory_2', kelas: 'text-on-surface' },
     { judul: 'Sehat', nilai: sehat, ikon: 'favorite', kelas: 'text-primary' },
     { judul: 'Sakit', nilai: sakit, ikon: 'medical_services', kelas: 'text-tertiary' },
-    { judul: 'Jenis Komoditas', nilai: komoditas.length, ikon: 'category', kelas: 'text-on-surface' },
+    { judul: 'Jenis Komoditas', nilai: jenisAktif, ikon: 'category', kelas: 'text-on-surface' },
   ]
 
   return (
