@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { apiRequest } from '../api'
 
 import { komoditas } from '../data/komoditas'
 const daftarKomoditas = komoditas.map(k => k.nama)
@@ -23,12 +24,16 @@ function Ikon({ nama }) {
 
 export default function Register() {
   const pindah = useNavigate()
+  const [nama, setNama] = useState('')
+  const [peternakan, setPeternakan] = useState('')
+  const [email, setEmail] = useState('')
   const [pilih, setPilih] = useState(['Sapi', 'Kambing'])
   const [sandi, setSandi] = useState('')
   const [ulang, setUlang] = useState('')
   const [lihat1, setLihat1] = useState(false)
   const [lihat2, setLihat2] = useState(false)
   const [memuat, setMemuat] = useState(false)
+  const [error, setError] = useState('')
 
   const tidakCocok = ulang !== '' && sandi !== ulang
 
@@ -36,11 +41,38 @@ export default function Register() {
     setPilih(pilih.includes(k) ? pilih.filter(x => x !== k) : [...pilih, k])
   }
 
-  function daftar(e) {
+  async function daftar(e) {
     e.preventDefault()
-    if (tidakCocok) return
+    setError('')
+    if (!nama.trim() || !email.trim() || !sandi) {
+      setError('Nama, email, dan kata sandi wajib diisi.')
+      return
+    }
+    if (sandi.length < 6) {
+      setError('Kata sandi minimal 6 karakter.')
+      return
+    }
+    if (sandi !== ulang) {
+      setError('Konfirmasi kata sandi tidak cocok.')
+      return
+    }
     setMemuat(true)
-    setTimeout(() => pindah('/login'), 900)
+    try {
+      await apiRequest('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: nama.trim(),
+          email: email.trim(),
+          password: sandi,
+          farmName: peternakan.trim() || undefined,
+        }),
+      })
+      pindah('/login')
+    } catch (err) {
+      setError(err.message || 'Gagal mendaftar. Coba lagi.')
+    } finally {
+      setMemuat(false)
+    }
   }
 
   return (
@@ -108,6 +140,11 @@ export default function Register() {
             </div>
 
             <form className="space-y-5" onSubmit={daftar}>
+              {error && (
+                <div className="p-3.5 rounded-xl bg-error-container text-on-error-container font-body-sm text-body-sm">
+                  {error}
+                </div>
+              )}
               {/* Nama dan nama peternakan */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="space-y-2">
@@ -116,7 +153,7 @@ export default function Register() {
                   </label>
                   <div className="relative">
                     <Ikon nama="person" />
-                    <input id="nama" type="text" placeholder="Contoh: Budi Santoso" className={kolom} />
+                    <input id="nama" type="text" required value={nama} onChange={e => setNama(e.target.value)} placeholder="Contoh: Budi Santoso" className={kolom} />
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -125,7 +162,7 @@ export default function Register() {
                   </label>
                   <div className="relative">
                     <Ikon nama="cottage" />
-                    <input id="peternakan" type="text" placeholder="Contoh: Peternakan Berkah Jaya" className={kolom} />
+                    <input id="peternakan" type="text" value={peternakan} onChange={e => setPeternakan(e.target.value)} placeholder="Contoh: Peternakan Berkah Jaya" className={kolom} />
                   </div>
                 </div>
               </div>
@@ -137,7 +174,7 @@ export default function Register() {
                 </label>
                 <div className="relative">
                   <Ikon nama="mail" />
-                  <input id="email" type="email" placeholder="nama@peternakan.id" className={kolom} />
+                  <input id="email" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@peternakan.id" className={kolom} />
                 </div>
               </div>
 

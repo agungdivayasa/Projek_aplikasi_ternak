@@ -1,15 +1,44 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import Layout from '../components/Layout'
-import { ternak } from '../data/ternak'
 import { komoditas } from '../data/komoditas'
+import { apiRequest, getToken, getUser } from '../api'
 
-const jumlah = daftar => daftar.reduce((a, t) => a + t.jumlah, 0)
+const jumlah = daftar => daftar.reduce((a, t) => a + (t.jumlah || 0), 0)
+
+function mapTernak(item) {
+  const sp = (item.species || '').toLowerCase()
+  const kom = sp ? sp.charAt(0).toUpperCase() + sp.slice(1) : 'Lainnya'
+  const st = (item.healthStatus || '').toLowerCase() === 'sakit' ? 'Sakit' : 'Sehat'
+  return {
+    id: item._id,
+    nama: item.name || item.breed || item.code || 'Ternak',
+    komoditas: kom,
+    jumlah: Number(item.quantity) || 1,
+    status: st,
+    kandang: item.location || '-',
+  }
+}
 
 export default function Dashboard() {
   const pindah = useNavigate()
   const [saring, setSaring] = useState('Semua')
+  const [ternak, setTernak] = useState([])
+  const user = getUser()
+
+  useEffect(() => {
+    if (!getToken()) {
+      pindah('/login')
+      return
+    }
+    apiRequest('/livestock?limit=100')
+      .then(res => {
+        const items = Array.isArray(res.data) ? res.data.map(mapTernak) : []
+        setTernak(items)
+      })
+      .catch(() => setTernak([]))
+  }, [pindah])
 
   const total = jumlah(ternak)
   const sehat = jumlah(ternak.filter(t => t.status === 'Sehat'))
@@ -45,10 +74,10 @@ export default function Dashboard() {
                 Data Peternakan Terkini ☀️
               </span>
               <h1 className="font-headline-lg-mobile text-headline-lg-mobile sm:font-display-lg sm:text-display-lg text-on-surface tracking-tight">
-                Selamat Datang, Pak Budi! 👋
+                Selamat Datang, {user?.name || 'Peternak'}! 👋
               </h1>
               <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
-                Semua data di <span className="text-primary font-semibold">Peternakan Berkah Jaya</span> ada di sini. Periksa ternak yang berstatus sakit dan perbarui catatan secara rutin.
+                Semua data di <span className="text-primary font-semibold">{user?.farmName || 'Peternakan Anda'}</span> ada di sini. Periksa ternak yang berstatus sakit dan perbarui catatan secara rutin.
               </p>
             </div>
             <button

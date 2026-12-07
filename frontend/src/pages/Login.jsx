@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ternak } from '../data/ternak'
+import { apiRequest, setAuth } from '../api'
 
 export default function Login() {
   const pindah = useNavigate()
   const [lihat, setLihat] = useState(false)
   const [memuat, setMemuat] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
 
   // Angka di panel kiri diambil dari data contoh, supaya sama dengan Dashboard
   const hitung = k => ternak.filter(t => t.komoditas === k).reduce((a, t) => a + t.jumlah, 0)
@@ -13,10 +17,26 @@ export default function Login() {
   const sehat = ternak.filter(t => t.status === 'Sehat').reduce((a, t) => a + t.jumlah, 0)
   const persenSehat = Math.round((sehat / total) * 100)
 
-  function masuk(e) {
+  async function masuk(e) {
     e.preventDefault()
+    setError('')
+    if (!email.trim() || !password) {
+      setError('Email dan kata sandi wajib diisi.')
+      return
+    }
     setMemuat(true)
-    setTimeout(() => pindah('/dashboard'), 800)
+    try {
+      const res = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim(), password }),
+      })
+      setAuth(res.data.token, res.data.user)
+      pindah('/dashboard')
+    } catch (err) {
+      setError(err.message || 'Gagal masuk. Periksa kembali email dan kata sandi.')
+    } finally {
+      setMemuat(false)
+    }
   }
 
   return (
@@ -98,6 +118,11 @@ export default function Login() {
               </div>
 
               <form className="space-y-5" onSubmit={masuk}>
+                {error && (
+                  <div className="p-3.5 rounded-xl bg-error-container text-on-error-container font-body-sm text-body-sm">
+                    {error}
+                  </div>
+                )}
                 {/* Email */}
                 <div className="space-y-2">
                   <label className="font-label-md text-label-md text-on-surface" htmlFor="email">Email</label>
@@ -108,6 +133,9 @@ export default function Login() {
                     <input
                       id="email"
                       type="email"
+                      required
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
                       placeholder="nama@peternakan.id"
                       className="w-full h-12 pl-11 pr-4 bg-surface rounded-xl font-body-md text-body-md text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
                     />
@@ -124,6 +152,9 @@ export default function Login() {
                     <input
                       id="password"
                       type={lihat ? 'text' : 'password'}
+                      required
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
                       placeholder="••••••••••••"
                       className="w-full h-12 pl-11 pr-12 bg-surface rounded-xl font-body-md text-body-md text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
                     />
