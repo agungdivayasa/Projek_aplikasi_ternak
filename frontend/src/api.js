@@ -38,7 +38,9 @@ export async function apiRequest(path, options = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const errMsg =
-      (Array.isArray(data.errors) && data.errors.length > 0 ? data.errors.join(', ') : null) ||
+      (Array.isArray(data.errors) && data.errors.length > 0
+        ? data.errors.map(e => (typeof e === 'string' ? e : e.message || JSON.stringify(e))).join(', ')
+        : null) ||
       data.message ||
       'Terjadi kesalahan pada server';
     throw new Error(errMsg);
