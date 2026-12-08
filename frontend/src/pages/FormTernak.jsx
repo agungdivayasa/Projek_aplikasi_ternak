@@ -54,6 +54,10 @@ export default function FormTernak() {
         else setStatus('Sehat')
         if (d.birthDate) setLahir(String(d.birthDate).slice(0, 10))
         if (d.currentWeightKg !== undefined && d.currentWeightKg !== null) setDetail1(String(d.currentWeightKg))
+        if (d.notes) {
+          const m = String(d.notes).match(/vaksin:(\d{4}-\d{2}-\d{2})/)
+          if (m) setDetail2(m[1])
+        }
       })
       .catch(err => setError(err.message || 'Gagal memuat data ternak.'))
   }, [edit, editId])
@@ -82,6 +86,7 @@ export default function FormTernak() {
         healthStatus: status === 'Sakit' ? 'sakit' : 'sehat',
         birthDate: lahir || undefined,
         currentWeightKg: !adalahUnggas && detail1 ? Number(detail1) : undefined,
+        notes: !adalahUnggas && detail2 ? `vaksin:${detail2}` : undefined,
       }
       if (edit && editId) {
         await apiRequest(`/livestock/${editId}`, {
