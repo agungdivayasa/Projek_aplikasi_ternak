@@ -106,6 +106,11 @@ export default function FormTernak() {
         {/* Kartu form */}
         <div className="w-full bg-surface-container-lowest rounded-3xl p-5 sm:p-8 shadow-sm">
           <form className="space-y-8" onSubmit={simpan}>
+            {error && (
+              <div className="p-3.5 rounded-xl bg-error-container text-on-error-container font-body-sm text-body-sm">
+                {error}
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Kode */}
               <div className="flex flex-col gap-2">
@@ -255,6 +260,11 @@ export default function FormTernak() {
             </div>
 
             {/* Tombol */}
+            {error && (
+              <div className="p-3.5 rounded-xl bg-error-container text-on-error-container font-body-sm text-body-sm">
+                {error}
+              </div>
+            )}
             <div className="pt-2 flex items-center justify-end gap-3 sm:gap-4">
               <button
                 type="button"
@@ -265,10 +275,11 @@ export default function FormTernak() {
               </button>
               <button
                 type="submit"
-                className="px-8 py-3 rounded-xl bg-primary-container text-on-primary-container hover:brightness-105 active:scale-[0.99] font-label-lg text-label-lg transition-all shadow flex items-center gap-2 cursor-pointer"
+                disabled={memuat}
+                className="px-8 py-3 rounded-xl bg-primary-container text-on-primary-container hover:brightness-105 active:scale-[0.99] font-label-lg text-label-lg transition-all shadow flex items-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <span className="material-symbols-outlined text-[20px]">check</span>
-                <span>Simpan</span>
+                <span>{memuat ? 'Menyimpan...' : 'Simpan'}</span>
               </button>
             </div>
           </form>
