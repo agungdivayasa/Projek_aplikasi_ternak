@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { komoditas as daftarKomoditas, unggas } from '../data/komoditas'
@@ -25,18 +25,38 @@ export default function FormTernak() {
   const pindah = useNavigate()
   const [params] = useSearchParams()
   const edit = params.get('mode') === 'edit'
+  const editId = params.get('id')
 
-  // Mode edit memakai data contoh supaya form terlihat terisi
-  const [kode, setKode] = useState(edit ? 'SPI-001' : '')
+  const [kode, setKode] = useState('')
   const [komoditas, setKomoditas] = useState('Sapi')
-  const [ras, setRas] = useState(edit ? 'Bali' : '')
+  const [ras, setRas] = useState('')
   const [jumlah, setJumlah] = useState(1)
   const [status, setStatus] = useState('Sehat')
   const [lahir, setLahir] = useState('')
-  const [detail1, setDetail1] = useState(edit ? '320' : '')
+  const [detail1, setDetail1] = useState('')
   const [detail2, setDetail2] = useState('')
   const [memuat, setMemuat] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!edit || !editId) return
+    apiRequest(`/livestock/${editId}`)
+      .then(res => {
+        const d = res.data
+        if (!d) return
+        setKode(d.code || '')
+        const sp = (d.species || 'sapi').toLowerCase()
+        setKomoditas(sp.charAt(0).toUpperCase() + sp.slice(1))
+        setRas(d.breed || d.name || '')
+        setJumlah(d.quantity || 1)
+        if ((d.status || '').toLowerCase() === 'sold') setStatus('Terjual')
+        else if ((d.healthStatus || '').toLowerCase() === 'sakit') setStatus('Sakit')
+        else setStatus('Sehat')
+        if (d.birthDate) setLahir(String(d.birthDate).slice(0, 10))
+        if (d.currentWeightKg !== undefined && d.currentWeightKg !== null) setDetail1(String(d.currentWeightKg))
+      })
+      .catch(err => setError(err.message || 'Gagal memuat data ternak.'))
+  }, [edit, editId])
 
   const adalahUnggas = unggas.includes(komoditas)
 
@@ -52,24 +72,37 @@ export default function FormTernak() {
     setMemuat(true)
     try {
       const qty = parseInt(jumlah, 10) || 1
-      await apiRequest('/livestock', {
-        method: 'POST',
-        body: JSON.stringify({
-          code: kode.trim() || undefined,
-          species: komoditas.toLowerCase(),
-          trackingMode: qty > 1 ? 'batch' : 'individual',
-          name: (ras.trim() || komoditas) + (kode.trim() ? ` (${kode.trim()})` : ''),
-          breed: ras.trim() || komoditas,
-          quantity: qty,
-          healthStatus: status === 'Sakit' ? 'sakit' : 'sehat',
-          birthDate: lahir || undefined,
-          currentWeightKg: !adalahUnggas && detail1 ? Number(detail1) : undefined,
-          acquisition: {
-            type: 'purchase',
-            date: new Date().toISOString().slice(0, 10),
-          },
-        }),
-      })
+      const payload = {
+        code: kode.trim() || undefined,
+        species: komoditas.toLowerCase(),
+        trackingMode: qty > 1 ? 'batch' : 'individual',
+        name: (ras.trim() || komoditas) + (kode.trim() ? ` (${kode.trim()})` : ''),
+        breed: ras.trim() || komoditas,
+        quantity: qty,
+        healthStatus: status === 'Sakit' ? 'sakit' : 'sehat',
+        birthDate: lahir || undefined,
+        currentWeightKg: !adalahUnggas && detail1 ? Number(detail1) : undefined,
+      }
+      if (edit && editId) {
+        await apiRequest(`/livestock/${editId}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            ...payload,
+            status: status === 'Terjual' ? 'sold' : 'active',
+          }),
+        })
+      } else {
+        await apiRequest('/livestock', {
+          method: 'POST',
+          body: JSON.stringify({
+            ...payload,
+            acquisition: {
+              type: 'purchase',
+              date: new Date().toISOString().slice(0, 10),
+            },
+          }),
+        })
+      }
       pindah('/ternak')
     } catch (err) {
       setError(err.message || 'Gagal menyimpan data ternak.')

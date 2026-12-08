@@ -262,7 +262,7 @@ export default function DaftarTernak() {
                           <button
                             type="button"
                             title="Edit data"
-                            onClick={() => pindah('/ternak/form?mode=edit')}
+                            onClick={() => pindah(`/ternak/form?mode=edit&id=${t.id}`)}
                             className="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[18px]">edit</span>
