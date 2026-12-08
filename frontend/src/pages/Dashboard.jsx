@@ -34,7 +34,9 @@ export default function Dashboard() {
     }
     apiRequest('/livestock?limit=100')
       .then(res => {
-        const items = Array.isArray(res.data) ? res.data.map(mapTernak) : []
+        const items = Array.isArray(res.data)
+          ? res.data.filter(item => (item.status || '').toLowerCase() !== 'sold').map(mapTernak)
+          : []
         setTernak(items)
       })
       .catch(() => setTernak([]))
