@@ -51,14 +51,23 @@ export default function FormTernak() {
     setError('')
     setMemuat(true)
     try {
+      const qty = parseInt(jumlah, 10) || 1
       await apiRequest('/livestock', {
         method: 'POST',
         body: JSON.stringify({
           code: kode.trim() || undefined,
           species: komoditas.toLowerCase(),
+          trackingMode: qty > 1 ? 'batch' : 'individual',
+          name: (ras.trim() || komoditas) + (kode.trim() ? ` (${kode.trim()})` : ''),
           breed: ras.trim() || komoditas,
-          quantity: Number(jumlah) || 1,
+          quantity: qty,
           healthStatus: status === 'Sakit' ? 'sakit' : 'sehat',
+          birthDate: lahir || undefined,
+          currentWeightKg: !adalahUnggas && detail1 ? Number(detail1) : undefined,
+          acquisition: {
+            type: 'purchase',
+            date: new Date().toISOString().slice(0, 10),
+          },
         }),
       })
       pindah('/ternak')
