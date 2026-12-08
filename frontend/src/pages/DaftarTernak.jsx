@@ -57,7 +57,7 @@ export default function DaftarTernak() {
   const hasil = daftar.filter(t =>
     (t.kode + ' ' + t.ras + ' ' + t.komoditas).toLowerCase().includes(cari.toLowerCase()) &&
     (komoditas === 'Semua' || t.komoditas === komoditas) &&
-    (status === 'Semua' || t.status === status)
+    (status === 'Semua' ? t.status !== 'Terjual' : t.status === status)
   )
 
   const totalHalaman = Math.max(1, Math.ceil(hasil.length / perHalaman))
@@ -83,11 +83,12 @@ export default function DaftarTernak() {
     }
   }
 
+  const ternakAktif = daftar.filter(t => t.status !== 'Terjual')
   const kartu = [
-    { judul: 'Total Populasi', nilai: jumlah(daftar), ikon: 'pets', latar: 'bg-surface-container text-primary', kelas: 'text-on-surface' },
-    { judul: 'Sehat', nilai: jumlah(daftar.filter(t => t.status === 'Sehat')), ikon: 'favorite', latar: 'bg-primary-fixed/50 text-primary', kelas: 'text-primary' },
-    { judul: 'Perlu Pengawasan', nilai: jumlah(daftar.filter(t => t.status === 'Sakit')), ikon: 'medication_liquid', latar: 'bg-tertiary-fixed/60 text-tertiary', kelas: 'text-tertiary' },
-    { judul: 'Terjual', nilai: jumlah(daftar.filter(t => t.status === 'Terjual')), ikon: 'sell', latar: 'bg-secondary-fixed/40 text-secondary', kelas: 'text-on-surface' },
+    { judul: 'Total Populasi', targetStatus: 'Semua', nilai: jumlah(ternakAktif), ikon: 'pets', latar: 'bg-surface-container text-primary', kelas: 'text-on-surface' },
+    { judul: 'Sehat', targetStatus: 'Sehat', nilai: jumlah(daftar.filter(t => t.status === 'Sehat')), ikon: 'favorite', latar: 'bg-primary-fixed/50 text-primary', kelas: 'text-primary' },
+    { judul: 'Perlu Pengawasan', targetStatus: 'Sakit', nilai: jumlah(daftar.filter(t => t.status === 'Sakit')), ikon: 'medication_liquid', latar: 'bg-tertiary-fixed/60 text-tertiary', kelas: 'text-tertiary' },
+    { judul: 'Terjual', targetStatus: 'Terjual', nilai: jumlah(daftar.filter(t => t.status === 'Terjual')), ikon: 'sell', latar: 'bg-secondary-fixed/40 text-secondary', kelas: 'text-on-surface' },
   ]
 
   return (
@@ -129,19 +130,30 @@ export default function DaftarTernak() {
 
         {/* Kartu ringkasan */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {kartu.map(k => (
-            <div key={k.judul} className="p-4 sm:p-5 rounded-2xl bg-surface-container-lowest shadow-sm flex items-center justify-between gap-3">
-              <div className="space-y-1 min-w-0">
-                <p className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">{k.judul}</p>
-                <p className={'font-metric-val text-metric-val ' + k.kelas}>
-                  {k.nilai} <span className="font-body-sm text-body-sm font-normal text-on-surface-variant">Ekor</span>
-                </p>
-              </div>
-              <div className={'w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ' + k.latar}>
-                <span className="material-symbols-outlined text-[28px]">{k.ikon}</span>
-              </div>
-            </div>
-          ))}
+          {kartu.map(k => {
+            const aktif = status === k.targetStatus
+            return (
+              <button
+                key={k.judul}
+                type="button"
+                onClick={() => ubah(setStatus)(k.targetStatus)}
+                className={
+                  'p-4 sm:p-5 rounded-2xl bg-surface-container-lowest shadow-sm flex items-center justify-between gap-3 text-left transition-all cursor-pointer hover:shadow-md ' +
+                  (aktif ? 'ring-2 ring-primary' : '')
+                }
+              >
+                <div className="space-y-1 min-w-0">
+                  <p className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">{k.judul}</p>
+                  <p className={'font-metric-val text-metric-val ' + k.kelas}>
+                    {k.nilai} <span className="font-body-sm text-body-sm font-normal text-on-surface-variant">Ekor</span>
+                  </p>
+                </div>
+                <div className={'w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ' + k.latar}>
+                  <span className="material-symbols-outlined text-[28px]">{k.ikon}</span>
+                </div>
+              </button>
+            )
+          })}
         </div>
 
         {/* Tab komoditas, pencarian, dan filter */}
