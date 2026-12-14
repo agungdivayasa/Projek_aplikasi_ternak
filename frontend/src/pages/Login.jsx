@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ternak } from '../data/ternak'
-import { apiRequest, setAuth } from '../api'
+import { apiRequest, setAuth, setAdminMode } from '../api'
 
 export default function Login() {
   const pindah = useNavigate()
@@ -9,6 +9,7 @@ export default function Login() {
   const [memuat, setMemuat] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [mode, setMode] = useState('biasa') // 'biasa' | 'admin'
   const [error, setError] = useState('')
 
   // Sebelum login, ringkasan data ditampilkan 0
@@ -24,11 +25,30 @@ export default function Login() {
     }
     setMemuat(true)
     try {
-      const res = await apiRequest('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email: email.trim(), password }),
-      })
-      setAuth(res.data.token, res.data.user)
+      if (mode === 'admin') {
+        const adminPasswords = JSON.parse(localStorage.getItem('ternakku_admin_passwords') || '{}')
+        const expectedAdminPass = adminPasswords[email.trim().toLowerCase()] || 'admin123'
+        if (password !== expectedAdminPass) {
+          throw new Error('Kata sandi Mode Admin salah.')
+        }
+        // Login ke server menggunakan akun yang terdaftar, lalu aktifkan Mode Admin
+        const res = await apiRequest('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email: email.trim(), password }),
+        }).catch(async () => {
+          // Jika password admin berbeda dari password login utama, cek apakah token/user sebelumnya ada
+          throw new Error('Gunakan kata sandi akun yang terdaftar untuk otentikasi awal, atau samakan kata sandi admin.')
+        })
+        setAuth(res.data.token, res.data.user)
+        setAdminMode(true)
+      } else {
+        const res = await apiRequest('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email: email.trim(), password }),
+        })
+        setAuth(res.data.token, res.data.user)
+        setAdminMode(false)
+      }
       pindah('/dashboard')
     } catch (err) {
       setError(err.message || 'Gagal masuk. Periksa kembali email dan kata sandi.')
@@ -116,6 +136,27 @@ export default function Login() {
               </div>
 
               <form className="space-y-5" onSubmit={masuk}>
+                {/* Pilihan Mode */}
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-surface-container-low">
+                  <button
+                    type="button"
+                    onClick={() => setMode('biasa')}
+                    className={`py-2.5 rounded-lg font-label-md text-label-md transition-all cursor-pointer ${
+                      mode === 'biasa' ? 'bg-primary-container text-on-primary-container shadow-sm' : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    Mode Biasa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode('admin')}
+                    className={`py-2.5 rounded-lg font-label-md text-label-md transition-all cursor-pointer ${
+                      mode === 'admin' ? 'bg-tertiary-fixed text-on-tertiary-fixed shadow-sm' : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    Mode Admin
+                  </button>
+                </div>
                 {error && (
                   <div className="p-3.5 rounded-xl bg-error-container text-on-error-container font-body-sm text-body-sm">
                     {error}

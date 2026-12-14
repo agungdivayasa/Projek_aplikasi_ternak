@@ -30,6 +30,7 @@ export default function Register() {
   const [pilih, setPilih] = useState(['Sapi', 'Kambing'])
   const [sandi, setSandi] = useState('')
   const [ulang, setUlang] = useState('')
+  const [sandiAdmin, setSandiAdmin] = useState('')
   const [lihat1, setLihat1] = useState(false)
   const [lihat2, setLihat2] = useState(false)
   const [memuat, setMemuat] = useState(false)
@@ -68,6 +69,11 @@ export default function Register() {
           farmName: peternakan.trim() || undefined,
         }),
       })
+      if (sandiAdmin.trim()) {
+        const adminPasswords = JSON.parse(localStorage.getItem('ternakku_admin_passwords') || '{}')
+        adminPasswords[email.trim().toLowerCase()] = sandiAdmin.trim()
+        localStorage.setItem('ternakku_admin_passwords', JSON.stringify(adminPasswords))
+      }
       pindah('/login')
     } catch (err) {
       setError(err.message || 'Gagal mendaftar. Coba lagi.')
@@ -260,6 +266,24 @@ export default function Register() {
                     </button>
                   </div>
                   {tidakCocok && <p className="font-body-sm text-body-sm text-error">Konfirmasi kata sandi tidak cocok.</p>}
+                </div>
+              </div>
+
+              {/* Kata sandi admin */}
+              <div className="space-y-2">
+                <label className="block font-label-md text-label-md" htmlFor="sandiAdmin">
+                  Kata Sandi Mode Admin <span className="text-on-surface-variant font-normal">(opsional, untuk hapus/edit semua data)</span>
+                </label>
+                <div className="relative">
+                  <Ikon nama="admin_panel_settings" />
+                  <input
+                    id="sandiAdmin"
+                    type="password"
+                    value={sandiAdmin}
+                    onChange={e => setSandiAdmin(e.target.value)}
+                    placeholder="Kosongkan jika pakai default (admin123)"
+                    className={kolom}
+                  />
                 </div>
               </div>
 
