@@ -24,7 +24,7 @@ export default function Pakan() {
 		const form = new FormData(event.currentTarget)
 		const nama = String(form.get('nama') || '').trim()
 		const jumlah = Number(form.get('jumlah'))
-		const hargaPerKg = Number(form.get('hargaPerKg') || 0)
+		const hargaTotal = Number(form.get('hargaTotal') || 0)
 
 		if (!nama || jumlah <= 0) {
 			setPesanError('Isi nama pakan dan jumlah yang valid.')
@@ -43,16 +43,16 @@ export default function Pakan() {
 		} else {
 			const ada = pakan.find(p => p.nama.toLocaleLowerCase('id-ID') === nama.toLocaleLowerCase('id-ID'))
 			stokBaru = ada
-				? pakan.map(p => p.id === ada.id ? { ...p, stok: Number(p.stok) + jumlah, hargaPerKg: hargaPerKg || p.hargaPerKg } : p)
-				: [...pakan, { id: `pakan-${Date.now()}`, nama, jenis: String(form.get('jenis') || 'Lainnya'), stok: jumlah, minimum: Number(form.get('minimum') || 10), hargaPerKg }]
+				? pakan.map(p => p.id === ada.id ? { ...p, stok: Number(p.stok) + jumlah, hargaTotal: hargaTotal || p.hargaTotal } : p)
+				: [...pakan, { id: `pakan-${Date.now()}`, nama, jenis: String(form.get('jenis') || 'Lainnya'), stok: jumlah, minimum: Number(form.get('minimum') || 10), hargaTotal }]
 
-			if (hargaPerKg > 0) {
+			if (hargaTotal > 0) {
 				const transaksiBaruItem = {
 					id: `transaksi-${Date.now()}`,
 					jenis: 'Pengeluaran',
 					kategori: 'Pakan',
 					keterangan: `Pembelian ${nama}`,
-					jumlah: jumlah * hargaPerKg,
+					jumlah: hargaTotal,
 					tanggal: new Date().toISOString().slice(0, 10),
 				}
 				transaksiBaru = [transaksiBaruItem, ...transaksi]
@@ -104,14 +104,14 @@ export default function Pakan() {
 						</div>
 						<div className="overflow-x-auto">
 							<table className="w-full min-w-[650px] border-collapse text-left">
-								<thead className="bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant"><tr><th className="px-5 py-3">Nama pakan</th><th className="px-4 py-3">Stok</th><th className="px-4 py-3">Batas minimum</th><th className="px-4 py-3">Harga / kg</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead>
+								<thead className="bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant"><tr><th className="px-5 py-3">Nama pakan</th><th className="px-4 py-3">Stok</th><th className="px-4 py-3">Batas minimum</th><th className="px-4 py-3">Harga total</th><th className="px-5 py-3 text-right">Aksi</th></tr></thead>
 								<tbody className="divide-y divide-surface-container">
 									{pakan.map(item => {
 										const menipis = Number(item.stok) <= Number(item.minimum)
 										return <tr key={item.id} className="font-body-sm text-body-sm text-on-surface">
 											<td className="px-5 py-4"><p className="font-label-md text-label-md">{item.nama}</p><p className="mt-1 text-on-surface-variant">{item.jenis}</p></td>
 											<td className="px-4 py-4"><span className={`font-label-md text-label-md ${menipis ? 'text-tertiary' : 'text-on-surface'}`}>{Number(item.stok).toLocaleString('id-ID')} kg</span><span className={`ml-2 rounded-full px-2 py-1 font-label-sm text-label-sm ${menipis ? 'bg-tertiary-fixed/60 text-tertiary' : 'bg-primary-fixed/50 text-primary'}`}>{menipis ? 'Menipis' : 'Aman'}</span></td>
-											<td className="px-4 py-4 text-on-surface-variant">{item.minimum} kg</td><td className="px-4 py-4 text-on-surface-variant">{formatRupiah(item.hargaPerKg)}</td>
+											<td className="px-4 py-4 text-on-surface-variant">{item.minimum} kg</td><td className="px-4 py-4 text-on-surface-variant">{formatRupiah(item.hargaTotal ?? item.hargaPerKg ?? 0)}</td>
 											<td className="px-5 py-4 text-right"><button type="button" onClick={() => { setPesanError(''); setModal({ mode: 'pemakaian', id: item.id }) }} className="rounded-lg px-3 py-2 font-label-sm text-label-sm text-primary hover:bg-primary-fixed/50">Catat pemakaian</button></td>
 										</tr>
 									})}
@@ -128,7 +128,7 @@ export default function Pakan() {
 							<p className="mt-3 font-body-sm text-body-sm text-on-primary/80">Pembelian baru otomatis masuk ke halaman Keuangan dan Laporan.</p>
 						</section>
 						<section className="rounded-3xl bg-surface-container-low p-5 sm:p-6">
-							<div className="flex items-start gap-3"><Ikon nama="info" className="mt-0.5 text-[21px] text-primary" /><div><h2 className="font-label-md text-label-md text-on-surface">Pencatatan stok</h2><p className="mt-1 font-body-sm text-body-sm leading-relaxed text-on-surface-variant">Masukkan harga per kilogram saat menambah stok agar nilai pembelian tercatat sebagai pengeluaran pakan.</p></div></div>
+							<div className="flex items-start gap-3"><Ikon nama="info" className="mt-0.5 text-[21px] text-primary" /><div><h2 className="font-label-md text-label-md text-on-surface">Pencatatan stok</h2><p className="mt-1 font-body-sm text-body-sm leading-relaxed text-on-surface-variant">Masukkan harga total pembelian saat menambah stok agar nilai pembelian tercatat sebagai pengeluaran pakan.</p></div></div>
 						</section>
 					</aside>
 				</div>
@@ -142,7 +142,7 @@ export default function Pakan() {
 							<label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Nama pakan</span><input name="nama" required maxLength={70} placeholder="Contoh: Konsentrat Sapi" className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label>
 							<label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Jenis pakan</span><input name="jenis" maxLength={40} placeholder="Konsentrat, hijauan, bahan baku..." className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label>
 							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2"><label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Jumlah (kg)</span><input name="jumlah" type="number" min="0.1" step="0.1" required className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label><label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Batas minimum (kg)</span><input name="minimum" type="number" min="0" step="0.1" defaultValue="10" className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label></div>
-							<label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Harga per kg (Rp)</span><input name="hargaPerKg" type="number" min="0" step="100" placeholder="0 jika tidak ingin mencatat biaya" className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label>
+							<label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Harga total (Rp)</span><input name="hargaTotal" type="number" min="0" step="1" placeholder="0 jika tidak ingin mencatat biaya" className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label>
 						</> : <label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Jumlah pemakaian (kg)</span><input name="nama" type="hidden" value={pakan.find(item => item.id === modal.id)?.nama || ''} readOnly /><input name="jumlah" type="number" min="0.1" max={pakan.find(item => item.id === modal.id)?.stok} step="0.1" required className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label>}
 						{pesanError && <p role="alert" className="font-body-sm text-body-sm text-tertiary">{pesanError}</p>}
 						<div className="flex justify-end gap-2 border-t border-surface-container pt-4"><button type="button" onClick={() => setModal(null)} className="rounded-xl px-4 py-2.5 font-label-md text-label-md text-on-surface-variant hover:bg-surface-container">Batal</button><button type="submit" className="rounded-xl bg-primary px-4 py-2.5 font-label-md text-label-md text-on-primary">{modal.mode === 'pemakaian' ? 'Simpan Pemakaian' : 'Simpan Stok'}</button></div>
