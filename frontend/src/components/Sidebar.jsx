@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import { clearAuth, getUser, isAdmin, setAdminMode } from '../api'
 
 // aktif: true = punya halaman di prototype, false = hanya tampilan menu
 const menu = [
@@ -57,19 +59,45 @@ export default function Sidebar() {
           </nav>
         </div>
 
-        <div className="p-4">
+        <div className="p-4 space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (isAdmin()) {
+                setAdminMode(false)
+                window.location.reload()
+              } else {
+                const pin = window.prompt('Masukkan PIN Mode Admin (default: admin123):')
+                if (pin === 'admin123') {
+                  setAdminMode(true)
+                  window.location.reload()
+                } else if (pin !== null) {
+                  window.alert('PIN Admin salah!')
+                }
+              }
+            }}
+            className={
+              'w-full px-3 py-2 rounded-xl font-label-sm text-label-sm flex items-center justify-center gap-2 transition-colors cursor-pointer ' +
+              (isAdmin()
+                ? 'bg-tertiary-fixed text-on-tertiary-fixed font-semibold'
+                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container')
+            }
+          >
+            <span className="material-symbols-outlined text-[18px]">admin_panel_settings</span>
+            <span>{isAdmin() ? 'Mode Admin Aktif (Keluar)' : 'Masuk Mode Admin'}</span>
+          </button>
           <div className="p-3 rounded-xl bg-surface-container-low flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center shrink-0">
               <span className="material-symbols-outlined text-on-primary text-[20px]">person</span>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-label-md text-label-md text-on-surface truncate">Pak Budi</p>
-              <p className="font-body-sm text-body-sm text-on-surface-variant truncate">Pemilik Peternakan</p>
+              <p className="font-label-md text-label-md text-on-surface truncate">{getUser()?.name || 'Peternak'}</p>
+              <p className="font-body-sm text-body-sm text-on-surface-variant truncate">{isAdmin() ? 'Administrator' : 'Pemilik Peternakan'}</p>
             </div>
             <button
               type="button"
               aria-label="Keluar"
-              onClick={() => pindah('/login')}
+              onClick={() => { clearAuth(); pindah('/login') }}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-[20px]">logout</span>

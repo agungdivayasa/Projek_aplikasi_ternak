@@ -20,6 +20,16 @@ export function setAuth(token, user) {
 export function clearAuth() {
   localStorage.removeItem('ternakku_token');
   localStorage.removeItem('ternakku_user');
+  localStorage.removeItem('ternakku_admin');
+}
+
+export function isAdmin() {
+  return localStorage.getItem('ternakku_admin') === 'true' || getUser()?.role === 'admin';
+}
+
+export function setAdminMode(aktif) {
+  if (aktif) localStorage.setItem('ternakku_admin', 'true');
+  else localStorage.removeItem('ternakku_admin');
 }
 
 export async function apiRequest(path, options = {}) {

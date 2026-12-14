@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Layout from '../components/Layout'
+import { isAdmin } from '../api'
 import { bacaData, bulanSekarang, formatRupiah, kunciPakan, kunciTransaksi, pakanAwal, simpanData, transaksiAwal } from '../data/operasional'
 
 function Ikon({ nama, className = '' }) {
@@ -112,7 +113,7 @@ export default function Pakan() {
 											<td className="px-5 py-4"><p className="font-label-md text-label-md">{item.nama}</p><p className="mt-1 text-on-surface-variant">{item.jenis}</p></td>
 											<td className="px-4 py-4"><span className={`font-label-md text-label-md ${menipis ? 'text-tertiary' : 'text-on-surface'}`}>{Number(item.stok).toLocaleString('id-ID')} kg</span><span className={`ml-2 rounded-full px-2 py-1 font-label-sm text-label-sm ${menipis ? 'bg-tertiary-fixed/60 text-tertiary' : 'bg-primary-fixed/50 text-primary'}`}>{menipis ? 'Menipis' : 'Aman'}</span></td>
 											<td className="px-4 py-4 text-on-surface-variant">{item.minimum} kg</td><td className="px-4 py-4 text-on-surface-variant">{formatRupiah(item.hargaTotal ?? item.hargaPerKg ?? 0)}</td>
-											<td className="px-5 py-4 text-right"><button type="button" onClick={() => { setPesanError(''); setModal({ mode: 'pemakaian', id: item.id }) }} className="rounded-lg px-3 py-2 font-label-sm text-label-sm text-primary hover:bg-primary-fixed/50">Catat pemakaian</button></td>
+											<td className="px-5 py-4 text-right flex items-center justify-end gap-1"><button type="button" onClick={() => { setPesanError(''); setModal({ mode: 'pemakaian', id: item.id }) }} className="rounded-lg px-3 py-2 font-label-sm text-label-sm text-primary hover:bg-primary-fixed/50">Catat pemakaian</button>{isAdmin() && <button type="button" title="Hapus stok pakan (Admin)" onClick={() => { const terbaru = pakan.filter(p => p.id !== item.id); setPakan(terbaru); simpanData(kunciPakan, terbaru) }} className="p-1.5 rounded-lg text-on-surface-variant hover:text-tertiary hover:bg-surface-container transition-colors cursor-pointer"><Ikon nama="delete" className="text-[18px]" /></button>}</td>
 										</tr>
 									})}
 								</tbody>
