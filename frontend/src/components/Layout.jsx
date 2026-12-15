@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from './Sidebar'
+import NotifikasiManager from './NotifikasiManager'
 
 export default function Layout({ children }) {
   const pindah = useNavigate()
+  const [bukaPengaturan, setBukaPengaturan] = useState(false)
 
   function cari(e) {
     e.preventDefault()
@@ -50,7 +53,9 @@ export default function Layout({ children }) {
             {/* Lonceng */}
             <button
               type="button"
-              aria-label="Notifikasi"
+              aria-label="Pengaturan Alarm & Notifikasi"
+              title="Pengaturan Alarm & Notifikasi"
+              onClick={() => setBukaPengaturan(true)}
               className="relative w-11 h-11 rounded-xl bg-white flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-[22px]">notifications</span>
@@ -75,6 +80,7 @@ export default function Layout({ children }) {
           <div className="p-4 sm:p-8 max-w-[1400px] mx-auto w-full">{children}</div>
         </main>
       </div>
+      <NotifikasiManager bukaPengaturan={bukaPengaturan} setBukaPengaturan={setBukaPengaturan} />
     </div>
   )
 }
