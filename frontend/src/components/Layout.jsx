@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import NotifikasiManager from './NotifikasiManager'
+import { getUser } from '../api'
 
 export default function Layout({ children }) {
   const pindah = useNavigate()
   const [bukaPengaturan, setBukaPengaturan] = useState(false)
+  const user = getUser()
 
   function cari(e) {
     e.preventDefault()
@@ -45,7 +47,7 @@ export default function Layout({ children }) {
               <div className="w-2.5 h-2.5 rounded-full bg-primary-container shrink-0"></div>
               <div className="flex flex-col text-left">
                 <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider leading-none">Unit Aktif</span>
-                <span className="font-label-md text-label-md text-on-surface leading-tight">Peternakan Berkah Jaya</span>
+                <span className="font-label-md text-label-md text-on-surface leading-tight">{user?.farmName || 'Peternakan Anda'}</span>
               </div>
               <span className="material-symbols-outlined text-on-surface-variant text-[18px] ml-1">expand_more</span>
             </div>
@@ -68,7 +70,7 @@ export default function Layout({ children }) {
                 <span className="material-symbols-outlined text-on-primary text-[18px]">person</span>
               </div>
               <div className="hidden xl:flex flex-col text-left">
-                <span className="font-label-md text-label-md text-on-surface leading-tight">Pak Budi</span>
+                <span className="font-label-md text-label-md text-on-surface leading-tight">{user?.name || 'Peternak'}</span>
                 <span className="font-body-sm text-body-sm text-primary leading-none">Online</span>
               </div>
             </div>
