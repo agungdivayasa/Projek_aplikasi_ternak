@@ -31,6 +31,7 @@ export default function Register() {
   const [sandi, setSandi] = useState('')
   const [ulang, setUlang] = useState('')
   const [sandiAdmin, setSandiAdmin] = useState('')
+  const [ulangAdmin, setUlangAdmin] = useState('')
   const [lihat1, setLihat1] = useState(false)
   const [lihat2, setLihat2] = useState(false)
   const [memuat, setMemuat] = useState(false)
@@ -54,7 +55,15 @@ export default function Register() {
       return
     }
     if (sandi !== ulang) {
-      setError('Konfirmasi kata sandi tidak cocok.')
+      setError('Konfirmasi kata sandi biasa tidak cocok.')
+      return
+    }
+    if (!sandiAdmin || sandiAdmin.length < 6) {
+      setError('Kata sandi Mode Admin wajib diisi minimal 6 karakter.')
+      return
+    }
+    if (sandiAdmin !== ulangAdmin) {
+      setError('Konfirmasi kata sandi Mode Admin tidak cocok.')
       return
     }
     setMemuat(true)
@@ -270,20 +279,43 @@ export default function Register() {
               </div>
 
               {/* Kata sandi admin */}
-              <div className="space-y-2">
-                <label className="block font-label-md text-label-md" htmlFor="sandiAdmin">
-                  Kata Sandi Mode Admin <span className="text-on-surface-variant font-normal">(opsional, untuk hapus/edit semua data)</span>
-                </label>
-                <div className="relative">
-                  <Ikon nama="admin_panel_settings" />
-                  <input
-                    id="sandiAdmin"
-                    type="password"
-                    value={sandiAdmin}
-                    onChange={e => setSandiAdmin(e.target.value)}
-                    placeholder="Kosongkan jika pakai default (admin123)"
-                    className={kolom}
-                  />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-2">
+                  <label className="block font-label-md text-label-md" htmlFor="sandiAdmin">
+                    Kata Sandi Mode Admin <span className="text-error">*</span>
+                  </label>
+                  <div className="relative">
+                    <Ikon nama="admin_panel_settings" />
+                    <input
+                      id="sandiAdmin"
+                      type="password"
+                      required
+                      value={sandiAdmin}
+                      onChange={e => setSandiAdmin(e.target.value)}
+                      placeholder="Minimal 6 karakter"
+                      className={kolom}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="block font-label-md text-label-md" htmlFor="ulangAdmin">
+                    Konfirmasi Kata Sandi Admin <span className="text-error">*</span>
+                  </label>
+                  <div className="relative">
+                    <Ikon nama="lock_reset" />
+                    <input
+                      id="ulangAdmin"
+                      type="password"
+                      required
+                      value={ulangAdmin}
+                      onChange={e => setUlangAdmin(e.target.value)}
+                      placeholder="Ulangi kata sandi admin"
+                      className={kolom}
+                    />
+                  </div>
+                  {ulangAdmin !== '' && sandiAdmin !== ulangAdmin && (
+                    <p className="font-body-sm text-body-sm text-error">Konfirmasi kata sandi admin tidak cocok.</p>
+                  )}
                 </div>
               </div>
 
