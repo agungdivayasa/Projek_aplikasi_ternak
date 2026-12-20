@@ -8,8 +8,10 @@ const menu = [
   { to: '/ternak', ikon: 'pets', nama: 'Daftar Ternak', pendek: 'Ternak', aktif: true },
   { to: '/kesehatan', ikon: 'health_and_safety', nama: 'Kesehatan', pendek: 'Kesehatan', aktif: true },
   { to: '/pakan', ikon: 'grass', nama: 'Pakan', pendek: 'Pakan', aktif: true },
-  { to: '/keuangan', ikon: 'payments', nama: 'Keuangan', pendek: 'Keuangan', aktif: true },
-  { to: '/laporan', ikon: 'analytics', nama: 'Laporan', pendek: 'Laporan', aktif: true },
+  { to: '/hasil-ternak', ikon: 'egg', nama: 'Hasil Ternak', pendek: 'Hasil', aktif: true },
+  { to: '/keuangan', ikon: 'payments', nama: 'Keuangan', pendek: 'Keuangan', aktif: true, adminOnly: true },
+  { to: '/laporan', ikon: 'analytics', nama: 'Laporan', pendek: 'Laporan', aktif: true, adminOnly: true },
+  { to: '/pesanan', ikon: 'shopping_bag', nama: 'Pesanan Masuk', pendek: 'Pesanan', aktif: true, adminOnly: true },
 ]
 
 export default function Sidebar() {
@@ -37,7 +39,7 @@ export default function Sidebar() {
           </div>
 
           <nav className="px-4 py-2 space-y-1.5">
-            {menu.map(m =>
+            {menu.filter(m => !m.adminOnly || isAdmin()).map(m =>
               m.aktif ? (
                 <NavLink key={m.nama} to={m.to} className={kelasMenu}>
                   <span className="material-symbols-outlined text-[22px]">{m.ikon}</span>

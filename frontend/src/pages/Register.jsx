@@ -83,6 +83,9 @@ export default function Register() {
         adminPasswords[email.trim().toLowerCase()] = sandiAdmin.trim()
         localStorage.setItem('ternakku_admin_passwords', JSON.stringify(adminPasswords))
       }
+      const userPasswords = JSON.parse(localStorage.getItem('ternakku_user_passwords') || '{}')
+      userPasswords[email.trim().toLowerCase()] = sandi
+      localStorage.setItem('ternakku_user_passwords', JSON.stringify(userPasswords))
       pindah('/login')
     } catch (err) {
       setError(err.message || 'Gagal mendaftar. Coba lagi.')

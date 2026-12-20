@@ -26,18 +26,17 @@ export default function Login() {
     setMemuat(true)
     try {
       if (mode === 'admin') {
+        const emailKey = email.trim().toLowerCase()
         const adminPasswords = JSON.parse(localStorage.getItem('ternakku_admin_passwords') || '{}')
-        const expectedAdminPass = adminPasswords[email.trim().toLowerCase()] || 'admin123'
+        const expectedAdminPass = adminPasswords[emailKey] || 'admin123'
         if (password !== expectedAdminPass) {
           throw new Error('Kata sandi Mode Admin salah.')
         }
-        // Login ke server menggunakan akun yang terdaftar, lalu aktifkan Mode Admin
+        const userPasswords = JSON.parse(localStorage.getItem('ternakku_user_passwords') || '{}')
+        const authPass = userPasswords[emailKey] || password
         const res = await apiRequest('/auth/login', {
           method: 'POST',
-          body: JSON.stringify({ email: email.trim(), password }),
-        }).catch(async () => {
-          // Jika password admin berbeda dari password login utama, cek apakah token/user sebelumnya ada
-          throw new Error('Gunakan kata sandi akun yang terdaftar untuk otentikasi awal, atau samakan kata sandi admin.')
+          body: JSON.stringify({ email: email.trim(), password: authPass }),
         })
         setAuth(res.data.token, res.data.user)
         setAdminMode(true)
@@ -145,7 +144,7 @@ export default function Login() {
                       mode === 'biasa' ? 'bg-primary-container text-on-primary-container shadow-sm' : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
-                    Mode Biasa
+                    Mode User
                   </button>
                   <button
                     type="button"

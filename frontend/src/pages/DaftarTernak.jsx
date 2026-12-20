@@ -2,14 +2,14 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { komoditas as daftarKomoditas } from '../data/komoditas'
-import { apiRequest, getToken } from '../api'
+import { apiRequest, getToken, isAdmin } from '../api'
 
 const perHalaman = 5
 const jumlah = daftar => daftar.reduce((a, t) => a + (t.jumlah || 0), 0)
 
 function mapItem(item) {
   const sp = (item.species || '').toLowerCase()
-  const kom = sp ? sp.charAt(0).toUpperCase() + sp.slice(1) : 'Lainnya'
+  const kom = sp ? sp.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : 'Lainnya'
   let st = 'Sehat'
   if ((item.status || '').toLowerCase() === 'sold') st = 'Terjual'
   else if ((item.healthStatus || '').toLowerCase() === 'sakit') st = 'Sakit'
@@ -20,6 +20,10 @@ function mapItem(item) {
     ras: item.breed || item.name || '-',
     jumlah: Number(item.quantity) || 1,
     status: st,
+    isPosted: Boolean(item.isPosted),
+    sellingPrice: Number(item.sellingPrice) || 0,
+    photos: Array.isArray(item.photos) ? item.photos : [],
+    postDescription: item.postDescription || '',
   }
 }
 
@@ -40,6 +44,12 @@ export default function DaftarTernak() {
   const [cari, setCari] = useState('')
   const [halaman, setHalaman] = useState(1)
   const [hapus, setHapus] = useState(null) // data yang akan dihapus
+  const [modalPosting, setModalPosting] = useState(null)
+  const [hargaPost, setHargaPost] = useState('')
+  const [deskripsiPost, setDeskripsiPost] = useState('')
+  const [fotoPost, setFotoPost] = useState([])
+  const [memuatPost, setMemuatPost] = useState(false)
+  const adminAktif = isAdmin()
 
   useEffect(() => {
     if (!getToken()) {
@@ -80,6 +90,59 @@ export default function DaftarTernak() {
       alert(err.message || 'Gagal menghapus data')
     } finally {
       setHapus(null)
+    }
+  }
+
+  function bukaDialogPosting(t) {
+    setModalPosting(t)
+    setHargaPost(t.sellingPrice ? String(t.sellingPrice) : '')
+    setDeskripsiPost(t.postDescription || '')
+    setFotoPost(t.photos || [])
+  }
+
+  function pilihFotoPosting(e) {
+    const files = Array.from(e.target.files || [])
+    files.forEach(file => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        setFotoPost(prev => [...prev, String(reader.result || '')])
+      }
+      reader.readAsDataURL(file)
+    })
+  }
+
+  async function simpanPosting(e) {
+    e.preventDefault()
+    if (!modalPosting) return
+    setMemuatPost(true)
+    try {
+      const res = await apiRequest(`/livestock/${modalPosting.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          isPosted: true,
+          sellingPrice: Number(hargaPost) || 0,
+          postDescription: deskripsiPost.trim(),
+          photos: fotoPost,
+        }),
+      })
+      setDaftar(daftar.map(item => item.id === modalPosting.id ? mapItem(res.data) : item))
+      setModalPosting(null)
+    } catch (err) {
+      alert(err.message || 'Gagal memposting ternak')
+    } finally {
+      setMemuatPost(false)
+    }
+  }
+
+  async function batalPosting(t) {
+    try {
+      const res = await apiRequest(`/livestock/${t.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ isPosted: false }),
+      })
+      setDaftar(daftar.map(item => item.id === t.id ? mapItem(res.data) : item))
+    } catch (err) {
+      alert(err.message || 'Gagal membatalkan posting')
     }
   }
 
@@ -264,10 +327,17 @@ export default function DaftarTernak() {
                         <span className="text-on-surface-variant">ekor</span>
                       </td>
                       <td className="py-4 px-4">
-                        <span className={'inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-sm text-label-sm font-bold ' + s.badge}>
-                          <span className={'w-2 h-2 rounded-full ' + s.titik}></span>
-                          {t.status}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={'inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-sm text-label-sm font-bold ' + s.badge}>
+                            <span className={'w-2 h-2 rounded-full ' + s.titik}></span>
+                            {t.status}
+                          </span>
+                          {t.isPosted && t.status === 'Sehat' && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/15 text-primary font-label-sm text-label-sm font-semibold">
+                              Diposting
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -279,14 +349,44 @@ export default function DaftarTernak() {
                           >
                             <span className="material-symbols-outlined text-[18px]">edit</span>
                           </button>
-                          <button
-                            type="button"
-                            title="Hapus data"
-                            onClick={() => setHapus(t)}
-                            className="p-2 rounded-lg text-on-surface-variant hover:text-tertiary hover:bg-tertiary-fixed/60 transition-colors cursor-pointer"
-                          >
-                            <span className="material-symbols-outlined text-[18px]">delete</span>
-                          </button>
+                          {adminAktif && (
+                            <>
+                              <button
+                                type="button"
+                                title="Hapus data"
+                                onClick={() => setHapus(t)}
+                                className="p-2 rounded-lg text-on-surface-variant hover:text-tertiary hover:bg-tertiary-fixed/60 transition-colors cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[18px]">delete</span>
+                              </button>
+                              {t.status === 'Sakit' ? (
+                                <button
+                                  type="button"
+                                  disabled
+                                  title="Ternak sakit tidak dapat diposting"
+                                  className="px-2.5 py-1.5 rounded-lg bg-surface-container text-on-surface-variant/50 font-label-sm text-label-sm cursor-not-allowed"
+                                >
+                                  Posting
+                                </button>
+                              ) : t.status === 'Terjual' ? null : t.isPosted ? (
+                                <button
+                                  type="button"
+                                  onClick={() => batalPosting(t)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-tertiary-fixed/60 text-tertiary hover:brightness-95 font-label-sm text-label-sm font-semibold cursor-pointer"
+                                >
+                                  Batal Posting
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => bukaDialogPosting(t)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-primary text-on-primary hover:brightness-105 font-label-sm text-label-sm font-semibold cursor-pointer"
+                                >
+                                  Posting
+                                </button>
+                              )}
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -347,6 +447,93 @@ export default function DaftarTernak() {
           </div>
         </div>
       </div>
+
+      {/* Popup posting ke katalog pembeli */}
+      {modalPosting && (
+        <div
+          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => setModalPosting(null)}
+        >
+          <div
+            className="max-w-lg w-full bg-surface-container-lowest rounded-3xl shadow-2xl p-6 sm:p-7 text-left max-h-[90dvh] overflow-y-auto"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 mb-5">
+              <div>
+                <h3 className="font-headline-md text-headline-md font-bold text-on-surface">Posting ke Katalog Pembeli</h3>
+                <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                  {modalPosting.kode} &bull; {modalPosting.komoditas} ({modalPosting.ras})
+                </p>
+              </div>
+              <button type="button" onClick={() => setModalPosting(null)} className="p-2 rounded-xl hover:bg-surface-container cursor-pointer">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <form onSubmit={simpanPosting} className="space-y-4">
+              <label className="block space-y-1.5">
+                <span className="font-label-sm text-label-sm text-on-surface">Harga Jual (Rp) {modalPosting.komoditas.includes('Ikan') ? 'per ekor' : ''} *</span>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={hargaPost}
+                  onChange={e => setHargaPost(e.target.value)}
+                  placeholder="Contoh: 18500000"
+                  className="h-12 w-full rounded-xl bg-surface-container-low px-3.5 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="font-label-sm text-label-sm text-on-surface">Foto Ternak (bisa pilih lebih dari satu)</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={pilihFotoPosting}
+                  className="w-full rounded-xl bg-surface-container-low p-2.5 font-body-sm text-body-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:font-label-sm file:text-primary"
+                />
+              </label>
+              {fotoPost.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {fotoPost.map((src, idx) => (
+                    <div key={idx} className="relative w-16 h-16 rounded-xl overflow-hidden border border-surface-container">
+                      <img src={src} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setFotoPost(fotoPost.filter((_, i) => i !== idx))}
+                        className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white text-xs flex items-center justify-center cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <label className="block space-y-1.5">
+                <span className="font-label-sm text-label-sm text-on-surface">Catatan / Deskripsi Singkat</span>
+                <textarea
+                  rows="3"
+                  value={deskripsiPost}
+                  onChange={e => setDeskripsiPost(e.target.value)}
+                  placeholder="Contoh: Sapi sehat, nafsu makan baik, siap kirim."
+                  className="w-full rounded-xl bg-surface-container-low p-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20"
+                />
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setModalPosting(null)} className="px-4 py-2.5 rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container cursor-pointer">
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={memuatPost}
+                  className="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label-md text-label-md hover:brightness-105 cursor-pointer disabled:opacity-60"
+                >
+                  {memuatPost ? 'Memposting...' : 'Posting ke Katalog'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Popup hapus */}
       {hapus && (

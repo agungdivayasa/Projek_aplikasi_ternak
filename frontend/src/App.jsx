@@ -9,6 +9,9 @@ import KesehatanTernak from './pages/KesehatanTernak'
 import Pakan from './pages/Pakan'
 import Keuangan from './pages/Keuangan'
 import Laporan from './pages/Laporan'
+import HasilTernak from './pages/HasilTernak'
+import PesananMasuk from './pages/PesananMasuk'
+import Pembeli from './pages/Pembeli'
 
 export default function App() {
   return (
@@ -24,6 +27,9 @@ export default function App() {
         <Route path="/pakan" element={<Pakan />} />
         <Route path="/keuangan" element={<Keuangan />} />
         <Route path="/laporan" element={<Laporan />} />
+        <Route path="/hasil-ternak" element={<HasilTernak />} />
+        <Route path="/pesanan" element={<PesananMasuk />} />
+        <Route path="/pembeli" element={<Pembeli />} />
       </Routes>
     </BrowserRouter>
   )
