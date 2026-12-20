@@ -431,8 +431,8 @@ export default function Pembeli() {
                 <input required value={namaPembeli} onChange={e => setNamaPembeli(e.target.value)} placeholder="Contoh: Budi" className="w-full h-11 px-3 rounded-xl bg-[#F7F8F4] border border-[#E6E9E1] outline-none" />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-semibold">Nomor WhatsApp *</span>
-                <input required value={waPembeli} onChange={e => setWaPembeli(e.target.value)} placeholder="081234567890" className="w-full h-11 px-3 rounded-xl bg-[#F7F8F4] border border-[#E6E9E1] outline-none" />
+                <span className="text-xs font-semibold">Email *</span>
+                <input type="email" required value={waPembeli} onChange={e => setWaPembeli(e.target.value)} placeholder="nama@email.com" className="w-full h-11 px-3 rounded-xl bg-[#F7F8F4] border border-[#E6E9E1] outline-none" />
               </label>
               <label className="block space-y-1">
                 <span className="text-xs font-semibold">Jumlah</span>
