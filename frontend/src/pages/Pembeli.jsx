@@ -105,7 +105,7 @@ export default function Pembeli() {
       )
       setSuksesPesan('Pesanan berhasil dikirim! Membuka WhatsApp penjual...')
       setPesanModal(null)
-      window.open(`https://wa.me/6281234567890?text=${teksWa}`, '_blank')
+      window.open(`https://wa.me/6282341845093?text=${teksWa}`, '_blank')
     } catch (err) {
       alert(err.message || 'Gagal mengirim pesanan')
     }
@@ -151,7 +151,7 @@ export default function Pembeli() {
               <span className="hidden sm:inline">Favorit ({favorit.length})</span>
             </button>
             <a
-              href="https://wa.me/6281234567890"
+              href="https://wa.me/6282341845093"
               target="_blank"
               rel="noreferrer"
               className="px-3.5 py-2 rounded-full bg-[#4A7C2F] hover:bg-[#3d6826] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5"
