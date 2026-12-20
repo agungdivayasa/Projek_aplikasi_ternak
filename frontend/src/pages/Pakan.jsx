@@ -26,50 +26,63 @@ export default function Pakan() {
 		const nama = String(form.get('nama') || '').trim()
 		const jumlah = Number(form.get('jumlah'))
 		const hargaTotal = Number(form.get('hargaTotal') || 0)
+		const fileBukti = form.get('bukti')
 
 		if (!nama || jumlah <= 0) {
 			setPesanError('Isi nama pakan dan jumlah yang valid.')
 			return
 		}
 
-		let stokBaru = pakan
-		let transaksiBaru = transaksi
-		if (modal.mode === 'pemakaian') {
-			const item = pakan.find(p => p.id === modal.id)
-			if (!item || jumlah > item.stok) {
-				setPesanError('Jumlah pemakaian melebihi stok yang tersedia.')
-				return
-			}
-			stokBaru = pakan.map(p => p.id === item.id ? { ...p, stok: Number(p.stok) - jumlah } : p)
-		} else {
-			const ada = pakan.find(p => p.nama.toLocaleLowerCase('id-ID') === nama.toLocaleLowerCase('id-ID'))
-			stokBaru = ada
-				? pakan.map(p => p.id === ada.id ? { ...p, stok: Number(p.stok) + jumlah, hargaTotal: hargaTotal || p.hargaTotal } : p)
-				: [...pakan, { id: `pakan-${Date.now()}`, nama, jenis: String(form.get('jenis') || 'Lainnya'), stok: jumlah, minimum: Number(form.get('minimum') || 10), hargaTotal }]
-
-			if (hargaTotal > 0) {
-				const transaksiBaruItem = {
-					id: `transaksi-${Date.now()}`,
-					jenis: 'Pengeluaran',
-					kategori: 'Pakan',
-					keterangan: `Pembelian ${nama}`,
-					jumlah: hargaTotal,
-					tanggal: new Date().toISOString().slice(0, 10),
+		const prosesSimpan = (buktiDataUrl = '') => {
+			let stokBaru = pakan
+			let transaksiBaru = transaksi
+			if (modal.mode === 'pemakaian') {
+				const item = pakan.find(p => p.id === modal.id)
+				if (!item || jumlah > item.stok) {
+					setPesanError('Jumlah pemakaian melebihi stok yang tersedia.')
+					return
 				}
-				transaksiBaru = [transaksiBaruItem, ...transaksi]
+				stokBaru = pakan.map(p => p.id === item.id ? { ...p, stok: Number(p.stok) - jumlah } : p)
+			} else {
+				const ada = pakan.find(p => p.nama.toLocaleLowerCase('id-ID') === nama.toLocaleLowerCase('id-ID'))
+				stokBaru = ada
+					? pakan.map(p => p.id === ada.id ? { ...p, stok: Number(p.stok) + jumlah, hargaTotal: hargaTotal || p.hargaTotal } : p)
+					: [...pakan, { id: `pakan-${Date.now()}`, nama, jenis: String(form.get('jenis') || 'Lainnya'), stok: jumlah, minimum: Number(form.get('minimum') || 10), hargaTotal }]
+
+				if (hargaTotal > 0) {
+					const transaksiBaruItem = {
+						id: `transaksi-${Date.now()}`,
+						jenis: 'Pengeluaran',
+						kategori: 'Pakan',
+						keterangan: `Pembelian ${nama}`,
+						jumlah: hargaTotal,
+						tanggal: new Date().toISOString().slice(0, 10),
+						...(buktiDataUrl ? { bukti: buktiDataUrl } : {}),
+					}
+					transaksiBaru = [transaksiBaruItem, ...transaksi]
+				}
+			}
+
+			try {
+				simpanData(kunciPakan, stokBaru)
+				if (transaksiBaru !== transaksi) simpanData(kunciTransaksi, transaksiBaru)
+				setPakan(stokBaru)
+				setTransaksi(transaksiBaru)
+				setPesanError('')
+				setModal(null)
+			} catch (error) {
+				console.error('Gagal menyimpan data pakan:', error)
+				setPesanError('Data tidak dapat disimpan. Periksa ruang penyimpanan browser.')
 			}
 		}
 
-		try {
-			simpanData(kunciPakan, stokBaru)
-			if (transaksiBaru !== transaksi) simpanData(kunciTransaksi, transaksiBaru)
-			setPakan(stokBaru)
-			setTransaksi(transaksiBaru)
-			setPesanError('')
-			setModal(null)
-		} catch (error) {
-			console.error('Gagal menyimpan data pakan:', error)
-			setPesanError('Data tidak dapat disimpan. Periksa ruang penyimpanan browser.')
+		if (fileBukti instanceof File && fileBukti.size > 0) {
+			const reader = new FileReader()
+			reader.onload = () => prosesSimpan(String(reader.result || ''))
+			reader.onerror = () => prosesSimpan('')
+			reader.readAsDataURL(fileBukti)
+		} else {
+			prosesSimpan('')
 		}
 	}
 
@@ -144,6 +157,7 @@ export default function Pakan() {
 							<label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Jenis pakan</span><input name="jenis" maxLength={40} placeholder="Konsentrat, hijauan, bahan baku..." className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label>
 							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2"><label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Jumlah (kg)</span><input name="jumlah" type="number" min="0.1" step="0.1" required className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label><label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Batas minimum (kg)</span><input name="minimum" type="number" min="0" step="0.1" defaultValue="10" className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label></div>
 							<label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Harga total (Rp)</span><input name="hargaTotal" type="number" min="0" step="1" placeholder="0 jika tidak ingin mencatat biaya" className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label>
+							<label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Bukti transaksi (opsional)</span><input name="bukti" type="file" accept="image/*" className="w-full rounded-xl bg-surface-container-low p-2.5 font-body-sm text-body-sm outline-none file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:font-label-sm file:text-primary" /></label>
 						</> : <label className="block space-y-1.5"><span className="font-label-sm text-label-sm text-on-surface">Jumlah pemakaian (kg)</span><input name="nama" type="hidden" value={pakan.find(item => item.id === modal.id)?.nama || ''} readOnly /><input name="jumlah" type="number" min="0.1" max={pakan.find(item => item.id === modal.id)?.stok} step="0.1" required className="h-12 w-full rounded-xl bg-surface-container-low px-3 font-body-md text-body-md outline-none focus:ring-2 focus:ring-primary/20" /></label>}
 						{pesanError && <p role="alert" className="font-body-sm text-body-sm text-tertiary">{pesanError}</p>}
 						<div className="flex justify-end gap-2 border-t border-surface-container pt-4"><button type="button" onClick={() => setModal(null)} className="rounded-xl px-4 py-2.5 font-label-md text-label-md text-on-surface-variant hover:bg-surface-container">Batal</button><button type="submit" className="rounded-xl bg-primary px-4 py-2.5 font-label-md text-label-md text-on-primary">{modal.mode === 'pemakaian' ? 'Simpan Pemakaian' : 'Simpan Stok'}</button></div>
