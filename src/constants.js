@@ -3,7 +3,7 @@
 
 module.exports = {
   ROLES: ["admin", "user"],
-  SPECIES: ["sapi", "kambing", "domba", "ayam", "bebek", "babi", "ikan", "lainnya"],
+  SPECIES: ["sapi", "kambing", "domba", "ayam", "bebek", "babi", "ikan", "bibit ikan", "lainnya"],
   TRACKING_MODES: ["individual", "batch"],
   SEX: ["jantan", "betina", "campuran"],
   STATUS: ["active", "sold", "dead", "lost"],

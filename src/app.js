@@ -6,6 +6,9 @@ const mongoSanitize = require("express-mongo-sanitize");
 const authRoutes = require("./routes/auth.routes");
 const livestockRoutes = require("./routes/livestock.routes");
 const dashboardRoutes = require("./routes/dashboard.routes");
+const hasilTernakRoutes = require("./routes/hasilTernak.routes");
+const pesananRoutes = require("./routes/pesanan.routes");
+const publicRoutes = require("./routes/public.routes");
 const { sanitizeBody } = require("./middleware/sanitize");
 const { notFound, errorHandler } = require("./middleware/error");
 
@@ -18,7 +21,7 @@ app.use(
     origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(",") : "*",
   })
 );
-app.use(express.json({ limit: "10kb" })); // baca body JSON, batasi ukuran
+app.use(express.json({ limit: "2mb" })); // baca body JSON, dukung upload foto base64
 app.use(mongoSanitize()); // hapus key berawalan $ (cegah NoSQL injection)
 app.use(sanitizeBody); // hapus tag HTML (cegah XSS)
 
@@ -29,6 +32,9 @@ app.get("/api/v1/health", (req, res) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/livestock", livestockRoutes);
 app.use("/api/v1/dashboard", dashboardRoutes);
+app.use("/api/v1/hasil-ternak", hasilTernakRoutes);
+app.use("/api/v1/pesanan", pesananRoutes);
+app.use("/api/v1/public", publicRoutes);
 
 // ---------- Penanganan error (harus paling akhir) ----------
 app.use(notFound);

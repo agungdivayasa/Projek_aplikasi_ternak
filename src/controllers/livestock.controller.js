@@ -9,13 +9,15 @@ const {
 // _id, user_id, createdAt, updatedAt sengaja tidak ada: tidak boleh diubah dari luar.
 const WRITABLE_FIELDS = [
   "species", "trackingMode", "code", "name", "breed", "sex", "quantity",
-  "birthDate", "acquisition", "currentWeightKg", "status", "healthStatus",
-  "sickCount", "location", "speciesDetails", "notes",
+  "birthDate", "acquisition", "currentWeightKg", "weightDate",
+  "vaccineDate", "vaccineType", "averageSize", "stockDate",
+  "sellingPrice", "photos", "isPosted", "postDescription",
+  "status", "healthStatus", "sickCount", "location", "speciesDetails", "notes",
 ];
 
 // Field ringkas untuk tampilan daftar
 const LIST_FIELDS =
-  "species trackingMode code name breed quantity status healthStatus sickCount currentWeightKg location createdAt";
+  "species trackingMode code name breed sex quantity status healthStatus sickCount currentWeightKg weightDate vaccineDate vaccineType averageSize stockDate sellingPrice photos isPosted postDescription location createdAt";
 
 const pickWritable = (body) => {
   const data = {};
