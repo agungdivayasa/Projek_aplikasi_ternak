@@ -22,7 +22,16 @@ const register = asyncHandler(async (req, res) => {
 
   // Password di-hash dengan Bcrypt. confirmPassword hanya untuk validasi, tidak disimpan.
   const password = await bcrypt.hash(req.body.password, BCRYPT_SALT_ROUNDS);
-  const user = await User.create({ name: req.body.name, email, password });
+  const adminPassword = req.body.adminPassword
+    ? await bcrypt.hash(req.body.adminPassword, BCRYPT_SALT_ROUNDS)
+    : undefined;
+  const user = await User.create({
+    name: req.body.name,
+    email,
+    password,
+    adminPassword,
+    farmName: req.body.farmName,
+  });
 
   res.status(201).json({
     success: true,
@@ -43,12 +52,14 @@ const login = asyncHandler(async (req, res) => {
   if (errors.length) throw new ApiError(400, "Validasi gagal", errors);
 
   const email = req.body.email.trim().toLowerCase();
-  const user = await User.findOne({ email }).select("+password");
+  const user = await User.findOne({ email }).select("+password +adminPassword");
 
   if (!user) {
     throw new ApiError(401, "Email belum terdaftar");
   }
-  const passwordMatch = await bcrypt.compare(req.body.password, user.password);
+  const isAdminLogin = req.body.mode === "admin";
+  const targetHash = isAdminLogin && user.adminPassword ? user.adminPassword : user.password;
+  const passwordMatch = await bcrypt.compare(req.body.password, targetHash);
   if (!passwordMatch) {
     throw new ApiError(401, "Kata sandi salah");
   }

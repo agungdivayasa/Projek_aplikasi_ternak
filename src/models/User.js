@@ -13,6 +13,7 @@ const userSchema = new mongoose.Schema(
     },
     // select: false -> password tidak ikut terbaca kecuali diminta eksplisit (.select("+password"))
     password: { type: String, required: true, select: false },
+    adminPassword: { type: String, select: false },
     role: { type: String, enum: ROLES, default: "user" },
     phone: { type: String, trim: true },
     farmName: { type: String, trim: true },
