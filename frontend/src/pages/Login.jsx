@@ -26,24 +26,16 @@ export default function Login() {
     setMemuat(true)
     try {
       if (mode === 'admin') {
-        const emailKey = email.trim().toLowerCase()
-        const adminPasswords = JSON.parse(localStorage.getItem('ternakku_admin_passwords') || '{}')
-        const expectedAdminPass = adminPasswords[emailKey] || 'admin123'
-        if (password !== expectedAdminPass) {
-          throw new Error('Kata sandi Mode Admin salah.')
-        }
-        const userPasswords = JSON.parse(localStorage.getItem('ternakku_user_passwords') || '{}')
-        const authPass = userPasswords[emailKey] || password
         const res = await apiRequest('/auth/login', {
           method: 'POST',
-          body: JSON.stringify({ email: email.trim(), password: authPass }),
+          body: JSON.stringify({ email: email.trim(), password, mode: 'admin' }),
         })
         setAuth(res.data.token, res.data.user)
         setAdminMode(true)
       } else {
         const res = await apiRequest('/auth/login', {
           method: 'POST',
-          body: JSON.stringify({ email: email.trim(), password }),
+          body: JSON.stringify({ email: email.trim(), password, mode: 'user' }),
         })
         setAuth(res.data.token, res.data.user)
         setAdminMode(false)

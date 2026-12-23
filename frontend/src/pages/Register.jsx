@@ -34,6 +34,8 @@ export default function Register() {
   const [ulangAdmin, setUlangAdmin] = useState('')
   const [lihat1, setLihat1] = useState(false)
   const [lihat2, setLihat2] = useState(false)
+  const [lihatAdmin1, setLihatAdmin1] = useState(false)
+  const [lihatAdmin2, setLihatAdmin2] = useState(false)
   const [memuat, setMemuat] = useState(false)
   const [error, setError] = useState('')
 
@@ -75,6 +77,7 @@ export default function Register() {
           email: email.trim(),
           password: sandi,
           confirmPassword: ulang,
+          adminPassword: sandiAdmin || undefined,
           farmName: peternakan.trim() || undefined,
         }),
       })
@@ -291,13 +294,21 @@ export default function Register() {
                     <Ikon nama="admin_panel_settings" />
                     <input
                       id="sandiAdmin"
-                      type="password"
+                      type={lihatAdmin1 ? 'text' : 'password'}
                       required
                       value={sandiAdmin}
                       onChange={e => setSandiAdmin(e.target.value)}
                       placeholder="Minimal 6 karakter"
-                      className={kolom}
+                      className={kolom + ' pr-11'}
                     />
+                    <button
+                      type="button"
+                      aria-label="Tampilkan atau sembunyikan kata sandi admin"
+                      onClick={() => setLihatAdmin1(!lihatAdmin1)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface flex items-center cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[20px]">{lihatAdmin1 ? 'visibility_off' : 'visibility'}</span>
+                    </button>
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -308,13 +319,21 @@ export default function Register() {
                     <Ikon nama="lock_reset" />
                     <input
                       id="ulangAdmin"
-                      type="password"
+                      type={lihatAdmin2 ? 'text' : 'password'}
                       required
                       value={ulangAdmin}
                       onChange={e => setUlangAdmin(e.target.value)}
                       placeholder="Ulangi kata sandi admin"
-                      className={kolom}
+                      className={kolom + ' pr-11'}
                     />
+                    <button
+                      type="button"
+                      aria-label="Tampilkan atau sembunyikan konfirmasi kata sandi admin"
+                      onClick={() => setLihatAdmin2(!lihatAdmin2)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface flex items-center cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[20px]">{lihatAdmin2 ? 'visibility_off' : 'visibility'}</span>
+                    </button>
                   </div>
                   {ulangAdmin !== '' && sandiAdmin !== ulangAdmin && (
                     <p className="font-body-sm text-body-sm text-error">Konfirmasi kata sandi admin tidak cocok.</p>

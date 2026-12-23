@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useEffect, useMemo, useState } from 'react'
+import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import Layout from '../components/Layout'
 import { bacaData, bulanSekarang, formatRupiah, kunciPakan, kunciTransaksi, pakanAwal, transaksiAwal } from '../data/operasional'
-import { ternak } from '../data/ternak'
+import { apiRequest, getToken } from '../api'
 
 function Ikon({ nama, className = '' }) {
 	return <span className={`material-symbols-outlined ${className}`}>{nama}</span>
@@ -10,9 +10,25 @@ function Ikon({ nama, className = '' }) {
 
 export default function Laporan() {
 	const [bulan, setBulan] = useState(bulanSekarang())
-	const [pakan] = useState(() => bacaData(kunciPakan, pakanAwal))
-	const [transaksi] = useState(() => bacaData(kunciTransaksi, transaksiAwal))
-	const aktif = ternak.filter(item => item.status !== 'Terjual').reduce((total, item) => total + item.jumlah, 0)
+	const [pakan, setPakan] = useState(() => bacaData(kunciPakan, pakanAwal))
+	const [transaksi, setTransaksi] = useState(() => bacaData(kunciTransaksi, transaksiAwal))
+	const [aktif, setAktif] = useState(0)
+
+	useEffect(() => {
+		if (!getToken()) return
+		apiRequest('/livestock?limit=100')
+			.then(res => {
+				const list = Array.isArray(res.data) ? res.data : []
+				setAktif(list.filter(i => (i.status || '').toLowerCase() !== 'sold').reduce((t, i) => t + (Number(i.quantity) || 1), 0))
+			})
+			.catch(() => {})
+		apiRequest('/operasional?tipe=pakan')
+			.then(res => { if (Array.isArray(res.data) && res.data.length > 0) setPakan(res.data) })
+			.catch(() => {})
+		apiRequest('/operasional?tipe=transaksi')
+			.then(res => { if (Array.isArray(res.data) && res.data.length > 0) setTransaksi(res.data) })
+			.catch(() => {})
+	}, [])
 	const transaksiBulan = useMemo(() => transaksi.filter(item => item.tanggal.slice(0, 7) === bulan), [transaksi, bulan])
 	const pemasukan = transaksiBulan.filter(item => item.jenis === 'Pemasukan').reduce((total, item) => total + Number(item.jumlah || 0), 0)
 	const pengeluaran = transaksiBulan.filter(item => item.jenis === 'Pengeluaran').reduce((total, item) => total + Number(item.jumlah || 0), 0)
@@ -49,7 +65,38 @@ export default function Laporan() {
 				<div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
 					<section className="rounded-3xl bg-surface-container-lowest p-5 shadow-sm sm:p-6 xl:col-span-8">
 						<div className="mb-4"><h2 className="font-headline-md text-headline-md text-on-surface">Arus Keuangan</h2><p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Perbandingan pemasukan dan pengeluaran berdasarkan kategori.</p></div>
-						{kategori.length ? <div className="h-[300px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={kategori} margin={{ top: 8, right: 12, left: 8, bottom: 8 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e7eeff" /><XAxis dataKey="kategori" tick={{ fill: '#3f493f', fontSize: 11 }} axisLine={false} tickLine={false} /><YAxis tickFormatter={nilai => `${Math.round(nilai / 1000000)} jt`} tick={{ fill: '#3f493f', fontSize: 11 }} axisLine={false} tickLine={false} width={42} /><Tooltip formatter={nilai => formatRupiah(nilai)} contentStyle={{ borderRadius: 12, border: '1px solid #e7eeff', fontSize: 12 }} /><Bar dataKey="pemasukan" name="Pemasukan" fill="#15803d" radius={[5, 5, 0, 0]} /><Bar dataKey="pengeluaran" name="Pengeluaran" fill="#da1544" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div> : <div className="flex h-[240px] flex-col items-center justify-center rounded-2xl bg-surface-container-low"><Ikon nama="bar_chart" className="text-[36px] text-on-surface-variant" /><p className="mt-2 font-label-md text-label-md text-on-surface">Belum ada transaksi bulan ini</p><p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Transaksi akan dirangkum di sini.</p></div>}
+						{transaksiBulan.length ? (
+							<div className="h-[300px] w-full">
+								<ResponsiveContainer width="100%" height="100%">
+									<PieChart>
+										<Pie
+											data={[
+												{ name: 'Pemasukan', value: pemasukan, color: '#15803d' },
+												{ name: 'Pengeluaran', value: pengeluaran, color: '#da1544' },
+											].filter(d => d.value > 0)}
+											dataKey="value"
+											nameKey="name"
+											cx="50%"
+											cy="50%"
+											innerRadius={60}
+											outerRadius={105}
+											paddingAngle={4}
+										>
+											{[
+												{ name: 'Pemasukan', value: pemasukan, color: '#15803d' },
+												{ name: 'Pengeluaran', value: pengeluaran, color: '#da1544' },
+											]
+												.filter(d => d.value > 0)
+												.map(entry => (
+													<Cell key={entry.name} fill={entry.color} />
+												))}
+										</Pie>
+										<Tooltip formatter={nilai => formatRupiah(nilai)} contentStyle={{ borderRadius: 12, border: '1px solid #e7eeff', fontSize: 12 }} />
+										<Legend />
+									</PieChart>
+								</ResponsiveContainer>
+							</div>
+						) : <div className="flex h-[240px] flex-col items-center justify-center rounded-2xl bg-surface-container-low"><Ikon nama="pie_chart" className="text-[36px] text-on-surface-variant" /><p className="mt-2 font-label-md text-label-md text-on-surface">Belum ada transaksi bulan ini</p><p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Transaksi akan dirangkum di sini.</p></div>}
 					</section>
 
 					<aside className="space-y-6 xl:col-span-4">
