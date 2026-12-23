@@ -127,35 +127,45 @@ export default function NotifikasiManager({ bukaPengaturan, setBukaPengaturan })
   function simpanForm(e) {
     e.preventDefault()
     simpanPengaturanAlarm(pengaturan)
+    setNotifikasiAktif(prev =>
+      prev.filter(item =>
+        (item.id === 'pakan' && pengaturan.pakanAktif) ||
+        (item.id === 'obat' && pengaturan.obatAktif) ||
+        (item.id === 'vaksin' && pengaturan.vaksinAktif)
+      )
+    )
     setBukaPengaturan(false)
   }
 
   return (
     <>
-      {/* Banner Notifikasi Mengambang jika ada alarm aktif */}
+      {/* Layar Penuh Alarm seperti Alarm HP jika ada alarm aktif */}
       {notifikasiAktif.length > 0 && (
-        <div className="fixed bottom-4 right-4 z-[70] flex flex-col gap-3 max-w-sm w-full px-4 sm:px-0">
-          {notifikasiAktif.map(item => (
-            <div key={item.id} className="rounded-2xl bg-surface-container-lowest border-2 border-primary shadow-xl p-4 flex flex-col gap-3 animate-bounce">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined">{item.ikon}</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-label-lg text-label-lg text-on-surface font-bold">{item.judul}</p>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">{item.pesan}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => konfirmasiSelesai(item)}
-                className="w-full py-2.5 px-4 rounded-xl bg-primary text-on-primary font-label-md text-label-md hover:brightness-105 cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span className="material-symbols-outlined text-[18px]">check_circle</span>
-                <span>{item.tombol}</span>
-              </button>
+        <div className="fixed inset-0 z-[90] bg-[#0F3B1E]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-6">
+          <div className="max-w-md w-full rounded-3xl bg-white p-6 sm:p-8 shadow-2xl text-center space-y-5">
+            <div className="w-20 h-20 mx-auto rounded-full bg-primary-fixed text-primary flex items-center justify-center animate-bounce">
+              <span className="material-symbols-outlined text-[42px]">{notifikasiAktif[0].ikon}</span>
             </div>
-          ))}
+            <div className="space-y-2">
+              <span className="inline-block px-3 py-1 rounded-full bg-tertiary-fixed/60 text-tertiary font-label-sm text-label-sm font-bold uppercase tracking-wider">
+                Pengingat Alarm TernakKu
+              </span>
+              <h2 className="font-headline-md text-headline-md sm:font-headline-lg sm:text-headline-lg font-bold text-on-surface">
+                {notifikasiAktif[0].judul}
+              </h2>
+              <p className="font-body-md text-body-md text-on-surface-variant">
+                {notifikasiAktif[0].pesan}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => konfirmasiSelesai(notifikasiAktif[0])}
+              className="w-full py-4 px-6 rounded-2xl bg-primary text-on-primary font-label-lg text-label-lg font-bold hover:brightness-105 active:scale-[0.99] transition-all shadow-lg cursor-pointer flex items-center justify-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[22px]">alarm_off</span>
+              <span>Matikan Alarm ({notifikasiAktif[0].tombol})</span>
+            </button>
+          </div>
         </div>
       )}
 
