@@ -24,7 +24,7 @@ export function clearAuth() {
 }
 
 export function isAdmin() {
-  return localStorage.getItem('ternakku_admin') === 'true' || getUser()?.role === 'admin';
+  return localStorage.getItem('ternakku_admin') === 'true';
 }
 
 export function setAdminMode(aktif) {
