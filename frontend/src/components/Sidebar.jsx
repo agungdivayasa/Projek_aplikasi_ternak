@@ -84,7 +84,7 @@ export default function Sidebar() {
 
       {/* Menu bawah untuk HP */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white shadow-[0_-2px_12px_rgba(0,0,0,0.08)] flex justify-start items-center gap-1 overflow-x-auto px-2 py-1.5">
-        {menu.filter(m => m.aktif).map(m => (
+        {menu.filter(m => m.aktif && (!m.adminOnly || isAdmin())).map(m => (
           <NavLink
             key={m.to}
             to={m.to}

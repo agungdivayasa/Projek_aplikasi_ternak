@@ -28,12 +28,12 @@ export default function Login() {
       if (mode === 'admin') {
         const emailKey = email.trim().toLowerCase()
         const adminPasswords = JSON.parse(localStorage.getItem('ternakku_admin_passwords') || '{}')
-        const expectedAdminPass = adminPasswords[emailKey] || 'admin123'
-        if (password !== expectedAdminPass) {
+        const expectedAdminPass = adminPasswords[emailKey]
+        if (expectedAdminPass && password !== expectedAdminPass) {
           throw new Error('Kata sandi Mode Admin salah.')
         }
         const userPasswords = JSON.parse(localStorage.getItem('ternakku_user_passwords') || '{}')
-        const authPass = userPasswords[emailKey] || password
+        const authPass = expectedAdminPass ? (userPasswords[emailKey] || password) : password
         const res = await apiRequest('/auth/login', {
           method: 'POST',
           body: JSON.stringify({ email: email.trim(), password: authPass }),
