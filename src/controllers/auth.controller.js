@@ -45,11 +45,12 @@ const login = asyncHandler(async (req, res) => {
   const email = req.body.email.trim().toLowerCase();
   const user = await User.findOne({ email }).select("+password");
 
-  // Pesan sama untuk "email tidak ada" dan "password salah"
-  const hash = user ? user.password : DUMMY_HASH;
-  const passwordMatch = await bcrypt.compare(req.body.password, hash);
-  if (!user || !passwordMatch) {
-    throw new ApiError(401, "Email atau password salah");
+  if (!user) {
+    throw new ApiError(401, "Email belum terdaftar");
+  }
+  const passwordMatch = await bcrypt.compare(req.body.password, user.password);
+  if (!passwordMatch) {
+    throw new ApiError(401, "Kata sandi salah");
   }
   if (!user.isActive) {
     throw new ApiError(403, "Akun tidak aktif");
