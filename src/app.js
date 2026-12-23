@@ -9,6 +9,7 @@ const dashboardRoutes = require("./routes/dashboard.routes");
 const hasilTernakRoutes = require("./routes/hasilTernak.routes");
 const pesananRoutes = require("./routes/pesanan.routes");
 const publicRoutes = require("./routes/public.routes");
+const operasionalRoutes = require("./routes/operasional.routes");
 const { sanitizeBody } = require("./middleware/sanitize");
 const { notFound, errorHandler } = require("./middleware/error");
 
@@ -35,6 +36,7 @@ app.use("/api/v1/dashboard", dashboardRoutes);
 app.use("/api/v1/hasil-ternak", hasilTernakRoutes);
 app.use("/api/v1/pesanan", pesananRoutes);
 app.use("/api/v1/public", publicRoutes);
+app.use("/api/v1/operasional", operasionalRoutes);
 
 // ---------- Penanganan error (harus paling akhir) ----------
 app.use(notFound);

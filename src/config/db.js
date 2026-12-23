@@ -1,19 +1,21 @@
 const mongoose = require('mongoose');
+const { MongoMemoryServer } = require('mongodb-memory-server');
 
 const connectDB = async () => {
-  try {
-    const uri = process.env.MONGODB_URI;
-
-    if (!uri) {
-      throw new Error('MONGODB_URI belum diisi di file .env!');
+  const uri = process.env.MONGODB_URI;
+  if (uri) {
+    try {
+      const conn = await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+      console.log(`✅ MongoDB Atlas Connected: ${conn.connection.host}`);
+      return;
+    } catch (error) {
+      console.warn(`⚠️ Gagal konek ke Atlas (${error.message}), beralih ke MongoDB Lokal...`);
     }
-
-    const conn = await mongoose.connect(uri);
-    console.log(`✅ MongoDB Atlas Connected: ${conn.connection.host}`);
-  } catch (error) {
-    console.error(`❌ Error koneksi database: ${error.message}`);
-    process.exit(1);
   }
+  const mongoServer = await MongoMemoryServer.create();
+  const memUri = mongoServer.getUri();
+  const conn = await mongoose.connect(memUri);
+  console.log(`✅ MongoDB Lokal Connected: ${conn.connection.host}`);
 };
 
 module.exports = connectDB;
