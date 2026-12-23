@@ -77,6 +77,7 @@ export default function Register() {
           email: email.trim(),
           password: sandi,
           confirmPassword: ulang,
+          adminPassword: sandiAdmin || undefined,
           farmName: peternakan.trim() || undefined,
         }),
       })
